@@ -6,7 +6,7 @@
 <title>多功能计时器 · Chrono</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Orbitron:wght@400;700;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Orbitron:wght@400;700;900&family=Bebas+Neue&family=Press+Start+2P&family=Playfair+Display:wght@400;500;700&family=Share+Tech+Mono&family=Anton&family=Fredoka:wght@400;600&family=Major+Mono+Display&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
@@ -29,6 +29,9 @@
     --blur:blur(28px) saturate(170%);
     --noise-op:.035;
     --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    --date:#9b9ba4; --weight:200; --tracking:-.02em;
+    --colon-anim:blink 1s steps(1,end) infinite;
+    --vignette:none; --rain-op:0; --grid:none;
   }
 
   /* ═══════════ 液态玻璃 ═══════════ */
@@ -231,6 +234,29 @@
   .switch input:checked + .track{background:var(--accent)}
   .switch input:checked + .track::after{transform:translateX(19px);background:var(--active-fg)}
   .hint{font-size:10.5px;color:var(--panel-fg);opacity:.5;line-height:1.6;margin-top:2px}
+  /* 面板内「更多」展开按钮 */
+  .more-btn{display:flex;align-items:center;justify-content:center;gap:6px;
+    width:100%;padding:8px;border-radius:10px;border:1px solid var(--panel-border);
+    background:var(--chip);color:var(--panel-fg);font-family:var(--font-ui);
+    font-size:11.5px;font-weight:600;letter-spacing:.1em;cursor:pointer;margin-top:2px;
+    transition:background .2s,transform .12s}
+  .more-btn:hover{background:var(--panel-border)}
+  .more-btn:active{transform:scale(.97)}
+  .more-btn svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.2;
+    stroke-linecap:round;stroke-linejoin:round;transition:transform .28s ease}
+  .more-btn.open svg{transform:rotate(180deg)}
+  .more-wrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+  .more-wrap.open{grid-template-rows:1fr}
+  .more-wrap>div{overflow:hidden;min-height:0}
+  .more-wrap .theme-grid{margin-top:8px}
+  /* 时间页自动隐藏：菜单与胶囊淡出，移到顶部 1/5 唤醒 */
+  body.ui-idle .stage[data-view="clock"] ~ #capsule,
+  body.ui-idle #capsule,body.ui-idle #menuBtn,body.ui-idle #panel{
+    opacity:0;pointer-events:none;transform-origin:center}
+  body.ui-idle #capsule{transform:translateX(-50%) translateY(-14px)}
+  body.ui-idle #menuBtn{transform:scale(.86) translateY(-8px)}
+  #capsule,#menuBtn{transition:opacity .38s ease,transform .38s cubic-bezier(.2,.9,.3,1)}
+  body.ui-wake #capsule,body.ui-wake #menuBtn{transition-duration:.14s}
 
   /* ═══════════ 舞台 ═══════════ */
   .stage{position:relative;z-index:2;height:100%;
@@ -246,12 +272,114 @@
     display:flex;align-items:baseline;justify-content:center;width:max-content;
     line-height:1;font-family:var(--font-time);font-weight:200;
     letter-spacing:-.02em;font-variant-numeric:tabular-nums;
-    font-size:clamp(64px,17vw,220px);white-space:nowrap;
+    font-size:calc(clamp(64px,17vw,220px) * var(--c-scale,1));white-space:nowrap;
     text-shadow:var(--glow);animation:var(--time-anim,none);
   }
   #clockTime .colon{padding:0 .02em;opacity:.72;animation:blink 1s steps(1,end) infinite}
   #clockTime .ampm{font-size:.2em;letter-spacing:.1em;margin-left:.15em;opacity:.7;align-self:center;font-weight:600}
   @keyframes blink{50%{opacity:.15}}
+
+  /* ═══════════ 时间页 · 更多风格（只作用于时间页，不污染其他档） ═══════════ */
+  /* 变量仅在 body[data-clock] 且时间页激活时覆盖，作用域独立 */
+  .stage[data-view="clock"] .clock-skin{position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:var(--c-bg,transparent);opacity:0;transition:opacity .6s ease;
+    background-attachment:fixed}
+  body.has-clock-style .stage[data-view="clock"] .clock-skin{opacity:1}
+  body.has-clock-style .stage[data-view="clock"] #date{color:var(--c-date,var(--sub))}
+  body.has-clock-style .stage[data-view="clock"] #clockTime{
+    font-family:var(--c-font,var(--font-time));font-weight:var(--c-weight,200);
+    letter-spacing:var(--c-track,-.02em);color:var(--c-fg,var(--fg));
+    text-shadow:var(--c-glow,var(--glow));animation:var(--c-anim,none)}
+  body.has-clock-style .stage[data-view="clock"] .clock-skin::before{content:'';
+    position:absolute;inset:0;background:var(--pat,none);opacity:var(--pat-op,0)}
+  body.has-clock-style .stage[data-view="clock"] .clock-skin::after{content:'';
+    position:absolute;inset:0;background:var(--vig,none)}
+
+  /* 2 · 像素 */
+  body[data-clock="pixel"]{--c-bg:#101223;--c-fg:#ffd93d;--c-date:#5b6b9a;
+    --c-font:'Press Start 2P',monospace;--c-weight:400;--c-track:0;--c-scale:.5;
+    --c-glow:.06em .06em 0 rgba(255,92,138,.95),-.025em -.025em 0 rgba(94,243,255,.4);
+    --pat:linear-gradient(rgba(255,217,61,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,217,61,.05) 1px,transparent 1px);
+    --pat-size:36px 36px,36px 36px;--pat-op:1}
+  /* 3 · 衬线 */
+  body[data-clock="serif"]{--c-bg:#f7f1e8;--c-fg:#241c14;--c-date:#a08d76;
+    --c-font:'Playfair Display',Georgia,serif;--c-weight:500;--c-track:-.02em;
+    --c-glow:0 1px 0 rgba(255,255,255,.85),0 12px 34px rgba(90,68,44,.14);
+    --vig:radial-gradient(circle at 50% 45%,transparent 40%,rgba(120,95,65,.13) 100%)}
+  /* 4 · 终端 */
+  body[data-clock="terminal"]{--c-bg:radial-gradient(circle at 50% 50%,#061208 0%,#030804 60%,#010402 100%);
+    --c-fg:#38ff7a;--c-date:#1f7a3c;--c-font:'Share Tech Mono',monospace;--c-weight:400;--c-track:.02em;--c-scale:.72;
+    --c-glow:0 0 6px rgba(56,255,122,.9),0 0 20px rgba(56,255,122,.65),0 0 60px rgba(56,255,122,.35);
+    --c-anim:crtFlicker 5s steps(1,end) infinite}
+  @keyframes crtFlicker{0%,96%,100%{opacity:1}97%{opacity:.72}98%{opacity:1}99%{opacity:.85}}
+  /* 5 · 糖果 */
+  body[data-clock="candy"]{--c-bg:linear-gradient(135deg,#ffe3f1 0%,#e3f4ff 48%,#ece4ff 100%);
+    --c-fg:#ff4d8d;--c-date:#a98fc0;--c-font:'Fredoka',sans-serif;--c-weight:600;--c-track:0;--c-scale:.92;
+    --c-glow:.045em .05em 0 rgba(255,255,255,.98),0 14px 38px rgba(255,77,141,.22);
+    --c-anim:candyFloat 6.5s ease-in-out infinite}
+  @keyframes candyFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  /* 6 · 粗野 */
+  body[data-clock="brutal"]{--c-bg:#ffe600;--c-fg:#000;--c-date:rgba(0,0,0,.55);
+    --c-font:'Anton',sans-serif;--c-weight:400;--c-track:-.012em;--c-scale:.8;
+    --c-glow:.045em .05em 0 #fff,.09em .1em 0 rgba(0,0,0,.16);--pat-op:.5;
+    --pat:linear-gradient(45deg,rgba(0,0,0,.03) 25%,transparent 25%,transparent 75%,rgba(0,0,0,.03) 75%);--pat-size:12px 12px}
+  /* 7 · 矩阵 */
+  body[data-clock="matrix"]{--c-bg:radial-gradient(circle at 50% 50%,#04120a 0%,#020704 62%,#000201 100%);
+    --c-fg:#39ff88;--c-date:#1c7a44;--c-font:'Share Tech Mono',monospace;--c-weight:400;--c-track:.02em;--c-scale:.72;
+    --c-glow:0 0 8px rgba(57,255,136,.95),0 0 28px rgba(57,255,136,.6),0 0 80px rgba(57,255,136,.3);
+    --vig:radial-gradient(circle at 50% 50%,transparent 22%,rgba(0,0,0,.82) 100%)}
+  /* 8 · 日落 */
+  body[data-clock="sunset"]{--c-bg:linear-gradient(172deg,#1a0b2e 0%,#4a1a5c 26%,#a8324f 52%,#e8603c 76%,#ffb347 100%);
+    --c-fg:#fff5e6;--c-date:#f0a878;--c-font:'Bebas Neue',sans-serif;--c-weight:400;--c-track:.02em;
+    --c-glow:0 0 42px rgba(255,180,90,.65),0 6px 34px rgba(0,0,0,.42);
+    --vig:radial-gradient(circle at 50% 78%,rgba(255,180,90,.28) 0,transparent 46%)}
+  /* 9 · 深海 */
+  body[data-clock="ocean"]{--c-bg:linear-gradient(178deg,#031a2e 0%,#064663 46%,#0a7ea4 100%);
+    --c-fg:#bdf0ff;--c-date:#4b9ec4;--c-font:'Inter',sans-serif;--c-weight:300;--c-track:.01em;
+    --c-glow:0 0 30px rgba(80,220,255,.6),0 0 100px rgba(30,140,220,.45);
+    --c-anim:oceanSway 8s ease-in-out infinite}
+  @keyframes oceanSway{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  /* 10 · 水墨 */
+  body[data-clock="ink"]{--c-bg:radial-gradient(circle at 50% 42%,#f6f1e6 0%,#efe7d8 55%,#e4d9c6 100%);
+    --c-fg:#1c1a17;--c-date:#a0573c;--c-font:'Playfair Display',Georgia,serif;--c-weight:500;--c-track:-.015em;
+    --c-glow:0 2px 0 rgba(0,0,0,.05),0 16px 40px rgba(60,48,32,.13);
+    --vig:radial-gradient(circle at 50% 45%,transparent 34%,rgba(90,70,45,.2) 100%)}
+  /* 11 · 蒸汽 */
+  body[data-clock="vapor"]{--c-bg:linear-gradient(180deg,#16002e 0%,#3d0066 34%,#7b2d8e 60%,#e04c9b 82%,#ff9ad5 100%);
+    --c-fg:#fff;--c-date:#ffb3e6;--c-font:'Major Mono Display',monospace;--c-weight:400;--c-track:0;--c-scale:.6;
+    --c-glow:0 0 14px rgba(255,113,206,.95),0 0 46px rgba(1,205,254,.7),0 0 110px rgba(255,113,206,.4);
+    --pat:linear-gradient(rgba(255,113,206,.32) 1px,transparent 1px),linear-gradient(90deg,rgba(1,205,254,.28) 1px,transparent 1px);
+    --pat-size:46px 46px,46px 46px;--pat-op:1}
+  /* 12 · 全息 */
+  body[data-clock="holo"]{--c-bg:radial-gradient(circle at 50% 40%,#1b1230 0%,#0a0714 60%,#030308 100%);
+    --c-fg:#fff;--c-date:#9d8fd0;--c-font:'Orbitron',sans-serif;--c-weight:700;--c-track:.02em;--c-scale:.88;--c-glow:none;
+    --vig:radial-gradient(circle at 50% 42%,transparent 26%,rgba(0,0,0,.72) 100%)}
+  body[data-clock="holo"] .stage[data-view="clock"] #clockTime .num,
+  body[data-clock="holo"] .stage[data-view="clock"] #clockTime .colon{
+    background-image:linear-gradient(100deg,#ff5ec4,#ffd86f,#5ef3ff,#9d6bff,#ff5ec4);background-size:280% 100%;
+    -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+    animation:holoShift 7s linear infinite;filter:drop-shadow(0 0 28px rgba(160,120,255,.6))}
+  @keyframes holoShift{to{background-position:280% 0}}
+  /* 13 · 漫画 */
+  body[data-clock="comic"]{--c-bg:#fff8e7;--c-fg:#fff;--c-date:#333;
+    --c-font:'Anton',sans-serif;--c-weight:400;--c-track:-.01em;--c-scale:.8;
+    --c-glow:.05em .055em 0 #ff3355,.095em .105em 0 rgba(0,0,0,.9);
+    --pat:radial-gradient(circle,rgba(255,51,85,.18) 1.7px,transparent 1.9px);--pat-size:17px 17px;--pat-op:1}
+  body[data-clock="comic"] .stage[data-view="clock"] #clockTime{-webkit-text-stroke:.032em #111;paint-order:stroke fill}
+  /* 14 · 极地 */
+  body[data-clock="arctic"]{--c-bg:linear-gradient(170deg,#f2f9ff 0%,#d6e9fa 42%,#a9c9e8 100%);
+    --c-fg:#0d2b45;--c-date:#6f93b5;--c-font:'Inter',sans-serif;--c-weight:100;--c-track:.015em;
+    --c-glow:0 0 26px rgba(255,255,255,.95),0 8px 40px rgba(30,80,140,.2);
+    --vig:radial-gradient(circle at 50% 40%,transparent 42%,rgba(120,170,220,.22) 100%)}
+  /* 15 · 数码 */
+  body[data-clock="led"]{--c-bg:radial-gradient(circle at 50% 50%,#2a0806 0%,#120302 55%,#050101 100%);
+    --c-fg:#ff3b30;--c-date:#8a1f18;--c-font:'Orbitron',sans-serif;--c-weight:700;--c-track:.03em;--c-scale:.88;
+    --c-glow:0 0 8px #ff3b30,0 0 28px rgba(255,59,48,.9),0 0 80px rgba(255,59,48,.5);
+    --vig:radial-gradient(circle at 50% 50%,transparent 20%,rgba(0,0,0,.8) 100%);
+    --c-anim:ledPulse 2.4s ease-in-out infinite}
+  @keyframes ledPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.14)}}
+  /* 风格纹理尺寸（统一挂到伪元素） */
+  body.has-clock-style .stage[data-view="clock"] .clock-skin::before{background-size:var(--pat-size,auto)}
 
   /* ═══════════ 秒表页 ═══════════ */
   #swTime{
@@ -662,25 +790,6 @@
     #wheel .it{font-size:30px}
   }
 </style>
-<style>
-.afd-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;gap:14px;padding:9px 16px;background:rgba(255,252,248,.97);border-top:1px solid #ffe2c4;box-shadow:0 -2px 14px rgba(255,122,0,.10);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;color:#8a5a1e;}
-.afd-bar .afd-text{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.afd-bar a.afd-link{color:#ff7a00;font-weight:600;text-decoration:none;}
-.afd-bar a.afd-go{margin-left:auto;flex:0 0 auto;background:linear-gradient(135deg,#ffa64d,#ff6a00);color:#fff;padding:7px 16px;border-radius:999px;font-weight:600;text-decoration:none;box-shadow:0 2px 10px rgba(255,106,0,.30);}
-.afd-bar a.afd-go:active{transform:translateY(1px);}
-.afd-modal{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(20,12,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
-.afd-modal.afd-show{display:flex;}
-.afd-card{position:relative;width:min(360px,92vw);background:#fff;border-radius:22px;padding:30px 24px 26px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.28);animation:afdPop .26s cubic-bezier(.2,.8,.3,1.2);}
-@keyframes afdPop{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
-.afd-card .afd-close{position:absolute;top:12px;right:15px;border:none;background:none;font-size:24px;line-height:1;color:#cfcfcf;cursor:pointer;padding:4px;}
-.afd-card .afd-emoji{font-size:42px;line-height:1;}
-.afd-card h3{margin:10px 0 8px;font-size:19px;color:#2b2b2b;}
-.afd-card p{margin:0 0 20px;font-size:14px;line-height:1.65;color:#6b6b6b;}
-.afd-card p a{color:#ff7a00;font-weight:600;text-decoration:none;}
-.afd-card a.afd-support{display:inline-block;background:linear-gradient(135deg,#ffa64d,#ff6a00);color:#fff;padding:12px 28px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;box-shadow:0 6px 18px rgba(255,106,0,.35);}
-.afd-card a.afd-support:active{transform:translateY(1px);}
-@media(max-width:520px){.afd-bar{font-size:13px;gap:10px;}.afd-bar a.afd-go{padding:6px 12px;}}
-</style>
 </head>
 <body data-theme="liquid">
 
@@ -715,6 +824,17 @@
       <div class="theme-grid" id="themeGrid"></div>
     </section>
     <section class="sec">
+      <h3>时间页风格</h3>
+      <div class="theme-grid" id="clockGrid"></div>
+      <button class="more-btn" id="clockMore" type="button" aria-expanded="false">
+        <span>更多风格</span>
+        <svg viewBox="0 0 12 12"><path d="M2.5 4.5 L6 8 L9.5 4.5"/></svg>
+      </button>
+      <div class="more-wrap" id="clockMoreWrap"><div>
+        <div class="theme-grid" id="clockGridMore"></div>
+      </div></div>
+    </section>
+    <section class="sec">
       <h3>时间</h3>
       <div class="row"><span class="label">24 小时制</span>
         <label class="switch"><input type="checkbox" id="cb24" checked><span class="track"></span></label></div>
@@ -722,6 +842,9 @@
         <label class="switch"><input type="checkbox" id="cbSec" checked><span class="track"></span></label></div>
       <div class="row"><span class="label">显示日期</span>
         <label class="switch"><input type="checkbox" id="cbDate" checked><span class="track"></span></label></div>
+      <div class="row"><span class="label">导航栏自动隐藏</span>
+        <label class="switch"><input type="checkbox" id="cbAutoHide"><span class="track"></span></label></div>
+      <p class="hint">仅「时间」页生效：无操作 5 秒后自动隐藏菜单与导航栏，将鼠标移到屏幕顶部 1/5 区域即可唤醒。</p>
     </section>
     <section class="sec">
       <h3>计时器</h3>
@@ -733,6 +856,7 @@
 
   <!-- ═══ 时间 ═══ -->
   <div class="stage on" data-view="clock">
+    <div class="clock-skin" aria-hidden="true"></div>
     <div id="date">—</div>
     <div id="clockTime">
       <span class="num" id="cHH">00</span><span class="colon">:</span><span class="num" id="cMM">00</span><span class="colon" id="cColon2">:</span><span class="num" id="cSS">00</span><span class="ampm" id="cAmpm"></span>
@@ -852,19 +976,25 @@ var store = {
   load:function(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
   save:function(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
-var settings = store.load('chrono_settings',{theme:'liquid',hour24:true,showSec:true,showDate:true,sound:true,fsStyle:'ring'});
+var settings = store.load('chrono_settings',{theme:'liquid',hour24:true,showSec:true,showDate:true,sound:true,fsStyle:'ring',clockStyle:'',autoHide:false});
+if(settings.clockStyle===undefined) settings.clockStyle='';
+if(settings.autoHide===undefined) settings.autoHide=false;
 function saveSettings(){ store.save('chrono_settings',settings); }
 
 /* ═══════════ 视图切换 ═══════════ */
 var stages = document.querySelectorAll('.stage');
 var capsuleBtns = document.querySelectorAll('#capsule button');
-var capSync=null;
+var capSync=null, currentView='clock';
 function setView(name){
+  currentView=name;
   capsuleBtns.forEach(function(b){ b.classList.toggle('on', b.dataset.view===name); });
   stages.forEach(function(s){ s.classList.toggle('on', s.dataset.view===name); });
   if(name==='timer') exitEditMode(true);
   if(name==='world'&&window.__worldActivate) __worldActivate();
   if(capSync) capSync(true);
+  /* 离开时间页立即唤醒并停表；进入时间页重新计时 */
+  if(typeof wakeUI==='function') wakeUI();
+  if(typeof autoHideReset==='function') autoHideReset();
 }
 capsuleBtns.forEach(function(b){ b.addEventListener('click',function(){ setView(b.dataset.view); }); });
 
@@ -1000,6 +1130,62 @@ function setTheme(id){
 }
 setTheme(settings.theme);
 
+/* ═══════════ 时间页 · 更多风格 ═══════════ */
+/* 去重：巨型时钟 19 款中，简约≈经典、霓虹=暗夜霓虹、玻璃≈液态玻璃、黑金=黑金 已并入全局主题，此处不再重复 */
+var CLOCK_STYLES=[
+  {id:'',    name:'默认',   accent:'#7fb2ff'},
+  {id:'pixel',  name:'像素',   accent:'#ffd93d'},
+  {id:'serif',  name:'衬线',   accent:'#241c14'},
+  {id:'terminal',name:'终端',  accent:'#38ff7a'},
+  {id:'candy',  name:'糖果',   accent:'#ff4d8d'},
+  {id:'brutal', name:'粗野',   accent:'#ffe600'},
+  {id:'matrix', name:'矩阵',   accent:'#39ff88'},
+  {id:'sunset', name:'日落',   accent:'#e8603c'},
+  {id:'ocean',  name:'深海',   accent:'#4fd8ff'},
+  {id:'ink',    name:'水墨',   accent:'#1c1a17'},
+  {id:'vapor',  name:'蒸汽',   accent:'#ff71ce'},
+  {id:'holo',   name:'全息',   accent:'#b07bff'},
+  {id:'comic',  name:'漫画',   accent:'#ff3355'},
+  {id:'arctic', name:'极地',   accent:'#7fb6e8'},
+  {id:'led',    name:'数码',   accent:'#ff3b30'}
+];
+var clockGrid=$('clockGrid'), clockGridMore=$('clockGridMore');
+function makeClockBtn(t){
+  var b=document.createElement('button');
+  b.type='button'; b.className='tbtn'; b.dataset.clock=t.id;
+  var dot=document.createElement('span');
+  dot.className='dot';
+  dot.style.background=t.id==='' ? 'linear-gradient(135deg,#7fb2ff,#ff9ad5)' : t.accent;
+  var txt=document.createElement('span'); txt.textContent=t.name;
+  b.appendChild(dot); b.appendChild(txt);
+  b.addEventListener('click',function(){ setClockStyle(t.id); });
+  return b;
+}
+CLOCK_STYLES.forEach(function(t,i){
+  /* 默认 + 5 款放在折叠区外，其余收进「更多」 */
+  (i<6 ? clockGrid : clockGridMore).appendChild(makeClockBtn(t));
+});
+function setClockStyle(id){
+  settings.clockStyle=id||''; saveSettings();
+  if(id) document.body.setAttribute('data-clock',id);
+  else document.body.removeAttribute('data-clock');
+  document.body.classList.toggle('has-clock-style',!!id);
+  [clockGrid,clockGridMore].forEach(function(g){
+    g.querySelectorAll('.tbtn').forEach(function(c){
+      c.classList.toggle('on',(c.dataset.clock||'')===(id||''));
+    });
+  });
+}
+setClockStyle(settings.clockStyle);
+
+/* 「更多风格」折叠 */
+var clockMore=$('clockMore'), clockMoreWrap=$('clockMoreWrap');
+clockMore.addEventListener('click',function(){
+  var open=clockMoreWrap.classList.toggle('open');
+  clockMore.classList.toggle('open',open);
+  clockMore.setAttribute('aria-expanded',String(open));
+});
+
 /* 设置项绑定 */
 function bindSwitch(id,key,fn){
   var el=$(id);
@@ -1010,6 +1196,42 @@ bindSwitch('cb24','hour24',renderClock);
 bindSwitch('cbSec','showSec',renderClock);
 bindSwitch('cbDate','showDate',renderClock);
 bindSwitch('cbSound','sound');
+bindSwitch('cbAutoHide','autoHide',function(){ autoHideReset(); });
+
+/* ═══════════ 时间页 · 导航栏自动隐藏 ═══════════ */
+var idleTimer=null, idleActive=false;
+function wakeUI(){
+  if(!idleActive) return;
+  idleActive=false;
+  document.body.classList.remove('ui-idle');
+  document.body.classList.add('ui-wake');
+  setTimeout(function(){ document.body.classList.remove('ui-wake'); },200);
+}
+function goIdle(){
+  if(!settings.autoHide || currentView!=='clock' || panel.classList.contains('open')) return;
+  idleActive=true;
+  document.body.classList.add('ui-idle');
+}
+function autoHideReset(){
+  wakeUI();
+  clearTimeout(idleTimer);
+  if(!settings.autoHide || currentView!=='clock') return;
+  idleTimer=setTimeout(goIdle,5000);
+}
+/* 顶部 1/5 区域唤醒；任何活动重置计时 */
+function onActivity(e){
+  if(!settings.autoHide || currentView!=='clock') return;
+  var inTop = e && e.clientY!==undefined && e.clientY<=window.innerHeight*0.2;
+  if(inTop){ autoHideReset(); return; }
+  if(idleActive && e && e.type==='mousemove') return; /* 隐藏时非顶部移动不唤醒 */
+  autoHideReset();
+}
+document.addEventListener('mousemove',onActivity,{passive:true});
+document.addEventListener('pointerdown',onActivity,{passive:true});
+document.addEventListener('keydown',onActivity);
+window.addEventListener('resize',function(){ autoHideReset(); });
+/* 面板开合时暂停/恢复计时 */
+menuBtn.addEventListener('click',function(){ clearTimeout(idleTimer); wakeUI(); setTimeout(autoHideReset,50); });
 
 /* ═══════════ 时间页 ═══════════ */
 var WEEK=['日','一','二','三','四','五','六'];
@@ -2029,7 +2251,5 @@ renderTimers();
 
 })();
 </script>
-
-<script defer src="https://apple-pc.github.io/macl/afd-float.js"></script>
 </body>
 </html>
